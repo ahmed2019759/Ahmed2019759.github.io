@@ -118,7 +118,7 @@ function computeVAT(amount,mode){
   const base=amount,vat=r2(base*0.15),total=r2(base+vat);
   return{base,vat,total}}
  // amount entered is WITH VAT (inclusive) -> extract VAT
- const total=amount,vat=r2(total*15/115),base=r2(total-vat);
+ const total=amount,base=r2(total/1.15),vat=r2(total-base);
  return{base,vat,total}}
 let vatState={amount:'',mode:'excl'};
 function pVatCalc(v){v.innerHTML=`<div class="wide"><div class="card">
@@ -355,7 +355,11 @@ const net=(l,incl)=>{const g=(l.q||0)*(l.p||0)-discAmt(l);return incl?g/1.15:g};
 const discLabel=l=>l.dt==='a'?money(l.disc||0):(l.disc||0)+'%';
 const retLine=l=>({...l,q:l.retQty,disc:l.dt==='a'?r2((l.disc||0)*l.retQty/(l.q||1)):(l.disc||0)});
 function togDisc(i){const l=ed.l[i];l.dt=l.dt==='a'?'p':'a';const b=document.getElementById('dtb'+i);if(b)b.innerHTML=l.dt==='a'?SAR:'%';const e=document.getElementById('dv'+i);if(e)e.placeholder=l.dt==='a'?'مبلغ':'%';updLines()}
-const calc=(ls,incl,gd,gdt)=>{const gross=r2(ls.reduce((s,l)=>s+net(l,incl),0)),g=Math.max(0,+gd||0);let gdisc=0;if(g>0){gdisc=gdt==='a'?(incl?g/1.15:g):gross*Math.min(g,100)/100;gdisc=r2(Math.min(gdisc,gross))}const sub=r2(gross-gdisc),tax=r2(sub*.15);return{gross,gdisc,sub,tax,total:r2(sub+tax)}};
+/* Totals: when prices are VAT-inclusive the entered total is kept exactly and VAT = total - base (no double rounding). */
+const calc=(ls,incl,gd,gdt)=>{const g=Math.max(0,+gd||0);
+ if(incl){const grossI=r2(ls.reduce((s,l)=>s+net(l,false),0));let gdI=0;if(g>0){gdI=gdt==='a'?g:grossI*Math.min(g,100)/100;gdI=r2(Math.min(gdI,grossI))}
+  const total=r2(grossI-gdI),sub=r2(total/1.15),tax=r2(total-sub),gross=gdI>0?r2(grossI/1.15):sub,gdisc=r2(gross-sub);return{gross,gdisc,sub,tax,total}}
+ const gross=r2(ls.reduce((s,l)=>s+net(l,false),0));let gdisc=0;if(g>0){gdisc=gdt==='a'?g:gross*Math.min(g,100)/100;gdisc=r2(Math.min(gdisc,gross))}const sub=r2(gross-gdisc),tax=r2(sub*.15);return{gross,gdisc,sub,tax,total:r2(sub+tax)}};
 const gdLabel=r=>r.gdt==='a'?'':' ('+(+(+r.gd||0).toFixed(2))+'%)';
 const gdRows=r=>r.gdisc>0?`<div class="tr"><span>المجموع قبل الخصم</span><span>${money(r.gross)}</span></div><div class="tr"><span>خصم على الإجمالي${gdLabel(r)}</span><span>${money(r.gdisc,1)}</span></div>`:'';
 const defNs=()=>({font:'',size:12.5,w:'400',bg:'',bd:''});
