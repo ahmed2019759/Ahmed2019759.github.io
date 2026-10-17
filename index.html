@@ -378,6 +378,20 @@ async function noteToImg(el){const txt=el.getAttribute('data-txt');if(!txt)retur
  const sc=3,cv=document.createElement('canvas');cv.width=Math.ceil(W*sc);cv.height=Math.ceil(lines.length*lh*sc);const c=cv.getContext('2d');c.scale(sc,sc);c.font=font;c.direction='rtl';c.textAlign='right';c.textBaseline='middle';c.fillStyle=cs.color||'#333';
  lines.forEach((ln,i)=>c.fillText(ln,W,i*lh+lh/2));
  el.innerHTML=`<img alt="" src="${cv.toDataURL('image/png')}" style="display:block;width:${W}px;height:${lines.length*lh}px">`}
+/* Arabic text in PDF: html2canvas mis-shapes Arabic mixed with numbers (letters overlap). Draw these short text blocks with the browser's own canvas text engine instead. */
+const PDF_TXT_SEL='.custname,.custdetail,.dh-l .cn,.dh-l .sm,.rvfield .ln';
+async function textToImg(el){if(el.querySelector('img,svg,table,div'))return;const txt=(el.innerText||'').replace(/ /g,' ');if(!txt.trim())return;const cs=getComputedStyle(el);
+ const size=parseFloat(cs.fontSize)||12,wt=cs.fontWeight||'400',fam=cs.fontFamily,font=`${wt} ${size}px ${fam}`;
+ let lh=parseFloat(cs.lineHeight);if(!(lh>0))lh=size*1.5;
+ try{if(document.fonts&&document.fonts.load)await document.fonts.load(font,txt)}catch(e){}
+ const W=Math.max(10,el.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0));
+ const m=document.createElement('canvas').getContext('2d');m.font=font;m.direction='rtl';
+ const lines=[];txt.split(/\r?\n/).forEach(par=>{const ws=par.split(/\s+/).filter(Boolean);if(!ws.length)return;let cur='';ws.forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&m.measureText(t).width>W){lines.push(cur);cur=w}else cur=t});lines.push(cur)});
+ if(!lines.length)return;
+ const ta=cs.textAlign,al=(ta==='left'||(ta==='end'&&cs.direction==='rtl'))?'left':(ta==='center'?'center':'right'),x=al==='left'?0:(al==='center'?W/2:W);
+ const sc=3,cv=document.createElement('canvas');cv.width=Math.ceil(W*sc);cv.height=Math.ceil(lines.length*lh*sc);const c=cv.getContext('2d');c.scale(sc,sc);c.font=font;c.direction='rtl';c.textAlign=al;c.textBaseline='middle';c.fillStyle=cs.color||'#111';
+ lines.forEach((ln,i)=>c.fillText(ln,x,i*lh+lh/2));
+ el.innerHTML=`<img alt="" src="${cv.toDataURL('image/png')}" style="display:block;width:${W}px;height:${lines.length*lh}px;max-width:none">`}
 function nsObj(o){const t=o==='nd'?nd:ed;if(!t.ns)t.ns=defNs();return t}
 function setNs(o,k,v){const t=nsObj(o);t.ns={...defNs(),...t.ns,[k]:v};const e=document.getElementById('nsprev_'+o);if(e)e.setAttribute('style',nsStyle(t.ns));const z=document.getElementById('nssz_'+o);if(z)z.textContent=t.ns.size+'px';try{localStorage.setItem('ns_last',JSON.stringify(t.ns))}catch(e){}}
 function lastNs(){try{const x=JSON.parse(localStorage.getItem('ns_last')||'null');return x?{...defNs(),...x}:defNs()}catch(e){return defNs()}}
@@ -630,6 +644,7 @@ async function capture(){const src=document.getElementById('docsrc');if(!src)thr
  try{el.querySelectorAll('svg.sar-i').forEach(v=>{const r=v.getBoundingClientRect(),c=getComputedStyle(v).color;v.setAttribute('width',r.width);v.setAttribute('height',r.height);v.querySelectorAll('path').forEach(q=>q.setAttribute('fill',c))})}catch(e){}
  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   for(const n of el.querySelectorAll('.docnote[data-txt]')){try{await noteToImg(n)}catch(e){}}
+  for(const n of el.querySelectorAll(PDF_TXT_SEL)){try{await textToImg(n)}catch(e){}}
   return await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false})}finally{box.remove()}}
 async function buildPdfBlob(cv,landscape){
  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('تعذّر تحميل أداة PDF، تحقق من الإنترنت');
@@ -932,3 +947,4 @@ firebase.auth().onAuthStateChanged(async user=>{
 });
 });
 </script></body></html>
+
