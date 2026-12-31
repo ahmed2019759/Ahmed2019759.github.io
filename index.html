@@ -458,7 +458,7 @@ function setShowM(o,v){o.showM=!!v;try{localStorage.setItem('showM_last',v?'1':'
 /* sale units: f = pieces in one unit (stock is always counted in pieces) */
 const UNITS={pc:['حبة',1],dz:['درزن',12],p4:['شدة 4 حبات',4],p5:['شدة 5 حبات',5]};
 const uN=l=>(UNITS[l.u]||UNITS.pc)[0],uF=l=>(UNITS[l.u]||UNITS.pc)[1];
-const uCell=l=>`<td class="c"><div class="custdetail" style="font-size:13px;color:inherit;margin:0;white-space:nowrap">${uN(l)}</div></td>`;
+const uCell=l=>`<td class="c"><div class="custdetail" style="font-size:13px;color:inherit;margin:0;line-height:inherit;white-space:nowrap">${uN(l)}</div></td>`;
 const lastShowU=()=>{try{return localStorage.getItem('showU_last')==='1'}catch(e){return false}};
 function saveShowU(v){try{localStorage.setItem('showU_last',v?'1':'0')}catch(e){}}
 function setShowU(v){ed.showU=!!v;saveShowU(v);if(!v)ed.l.forEach((l,i)=>{if(l.u&&l.u!=='pc')setUnit(i,'pc',1)});rl()}
@@ -630,11 +630,11 @@ if(typeof window!=='undefined'&&window.addEventListener){
 function docHTML(k,r){const isI=k==='inv',c=custOf(r),incl=!!r.incl,ls=r.l||[],hasD=ls.some(l=>l.disc>0);
  const title=k==='quo'?'عرض سعر':(r.ty==='S'?'فاتورة ضريبية مبسطة':'فاتورة ضريبية'),no=fmtNo(k,r);
  const pay=(r.status==='draft')?(r.dPaidFull?r.total:(r.dPaid||0)):(isI?paidOf(r):0),sm=!!r.showM;
- const rows=ls.map(l=>{const n=net(l,incl),up=incl?l.p/1.15:l.p;return `<tr>${sm?`<td class="c" dir="ltr">${esc(l.m||'')}</td>`:''}<td>${esc(l.n)}${l.desc?`<div class="custdetail" style="margin-top:2px">${esc(l.desc)}</div>`:''}</td><td class="c">${fU(up)}</td><td class="c">${l.q}</td>${r.showU?uCell(l):''}${hasD?`<td class="c">${discLabel(l)}</td>`:''}<td class="c">${f(n)}</td></tr>`}).join('');
+ const rows=ls.map(l=>{const n=net(l,incl),up=incl?l.p/1.15:l.p;return `<tr>${sm?`<td class="c" dir="ltr">${esc(l.m||'')}</td>`:''}<td>${esc(l.n)}${l.desc?`<div class="custdetail" style="margin-top:2px">${esc(l.desc)}</div>`:''}</td>${r.showU?uCell(l):''}<td class="c">${fU(up)}</td><td class="c">${l.q}</td>${hasD?`<td class="c">${discLabel(l)}</td>`:''}<td class="c">${f(n)}</td></tr>`}).join('');
  return `<div class="doc" id="docsrc"><div class="dh"><div><img class="lg" src="${getLogo()}"><div class="dno"><b>${k==='quo'?'رقم عرض السعر':'رقم الفاتورة'}</b><div class="n" dir="ltr">${esc(no)}</div><div class="dt">${k==='quo'?'تاريخ عرض السعر':'تاريخ الفاتورة'}<br><span dir="ltr">${r.date}</span></div></div></div>
  <div class="dh-l"><div class="cn">${esc(st.set.name)}</div><div class="sm">الرقم الضريبي: <span dir="ltr">${esc(st.set.vat)}</span><br>س.ت: <span dir="ltr">${esc(st.set.cr)}</span><br>${esc(st.set.addr)}</div><div class="totbadge" dir="ltr">${money(r.total)}</div></div></div>
  <div class="dtitle">${title}</div>
- <table class="it"><tr>${sm?'<th class="c">رقم الموديل</th>':''}<th>البند</th><th class="c">سعر الوحدة</th><th class="c">الكمية</th>${r.showU?'<th class="c">الوحدة</th>':''}${hasD?'<th class="c">الخصم</th>':''}<th class="c">المجموع</th></tr>${rows}</table>
+ <table class="it"><tr>${sm?'<th class="c">رقم الموديل</th>':''}<th>البند</th>${r.showU?'<th class="c">الوحدة</th>':''}<th class="c">سعر الوحدة</th><th class="c">الكمية</th>${hasD?'<th class="c">الخصم</th>':''}<th class="c">المجموع</th></tr>${rows}</table>
  <div class="sum"><div class="sr">${c?`<div class="sm">${k==='quo'?'عرض سعر إلى':'فاتورة إلى'}</div><div class="custname">${esc(c.n)}</div>${c.vat?`<div class="custdetail">الرقم الضريبي: ${esc(c.vat)}</div>`:''}${c.cr?`<div class="custdetail">س.ت: ${esc(c.cr)}</div>`:''}${c.addr?`<div class="custdetail">${esc(c.addr)}</div>`:''}`:'<div class="sm">عميل نقدي</div>'}
  ${isI?`<div class="qr">${qrImg(r)}</div>`:''}</div>
  <div class="sl">${gdRows(r)}<div class="tr"><span>الإجمالي غير شامل الضريبة</span><span>${money(r.sub)}</span></div><div class="tr"><span>ضريبة القيمة المضافة (15%)</span><span>${money(r.tax)}</span></div><div class="tr b"><span>الإجمالي شامل الضريبة</span><span>${money(r.total)}</span></div>
@@ -947,13 +947,13 @@ async function saveNote(){
  st.cnotes.push(rec);S('cnotes');cloudSet('cnotes',rec.id,rec);toast(nd.isReturn?'تم حفظ الفاتورة المرتجعة':'تم حفظ الإشعار');
  if(nd.isReturn)go('retv',rec.id);else{const inv=st.inv.find(i=>i.no===nd.invNo);go('view',{k:'inv',id:inv.id})}}
 function retHTML(r){const c=custOf(r);
- const sm=!!r.showM,rows=(r.items||[]).map(l=>`<tr>${sm?`<td class="c" dir="ltr">${esc(l.m||'')}</td>`:''}<td>${esc(l.n)}${l.desc?`<div class="custdetail" style="margin-top:2px">${esc(l.desc)}</div>`:''}</td><td class="c">${fU(r.incl?l.p/1.15:l.p)}</td><td class="c">${l.q}</td>${r.showU?uCell(l):''}<td class="c">${discLabel(l)}</td><td class="c">${f(net(l,!!r.incl))}</td></tr>`).join('');
+ const sm=!!r.showM,rows=(r.items||[]).map(l=>`<tr>${sm?`<td class="c" dir="ltr">${esc(l.m||'')}</td>`:''}<td>${esc(l.n)}${l.desc?`<div class="custdetail" style="margin-top:2px">${esc(l.desc)}</div>`:''}</td>${r.showU?uCell(l):''}<td class="c">${fU(r.incl?l.p/1.15:l.p)}</td><td class="c">${l.q}</td><td class="c">${discLabel(l)}</td><td class="c">${f(net(l,!!r.incl))}</td></tr>`).join('');
  return `<div class="doc" id="docsrc"><div class="dh">
  <div><img class="lg" src="${getLogo()}"><div class="dno"><b>رقم الفاتورة المرتجعة</b><div class="n" dir="ltr">${esc(r.no)}</div><div class="dt">التاريخ<br><span dir="ltr">${r.date}</span></div></div></div>
  <div class="dh-l"><div class="cn">${esc(st.set.name)}</div><div class="sm">الرقم الضريبي: <span dir="ltr">${esc(st.set.vat)}</span><br>س.ت: <span dir="ltr">${esc(st.set.cr)}</span><br>${esc(st.set.addr)}</div><div class="totbadge" dir="ltr">${money(r.total)}</div></div></div>
  <div class="dtitle">فاتورة مرتجعة (إشعار دائن)</div>
  <div class="sm" style="margin-bottom:10px">مرجع الفاتورة الأصلية: <b dir="ltr">${esc(r.invNo)}</b>${r.invDate?' — تاريخ <span dir="ltr">'+r.invDate+'</span>':''}</div>
- <table class="it"><tr>${sm?'<th class="c">رقم الموديل</th>':''}<th>البند</th><th class="c">سعر الوحدة</th><th class="c">الكمية المرتجعة</th>${r.showU?'<th class="c">الوحدة</th>':''}<th class="c">الخصم</th><th class="c">المجموع</th></tr>${rows}</table>
+ <table class="it"><tr>${sm?'<th class="c">رقم الموديل</th>':''}<th>البند</th>${r.showU?'<th class="c">الوحدة</th>':''}<th class="c">سعر الوحدة</th><th class="c">الكمية المرتجعة</th><th class="c">الخصم</th><th class="c">المجموع</th></tr>${rows}</table>
  <div class="sum"><div class="sr">${c?`<div class="sm">مرتجع من</div><div class="custname">${esc(c.n)}</div>${c.vat?`<div class="custdetail">الرقم الضريبي: ${esc(c.vat)}</div>`:''}${c.cr?`<div class="custdetail">س.ت: ${esc(c.cr)}</div>`:''}`:'<div class="sm">عميل نقدي</div>'}
  <div class="qr">${qrImg(r)}</div></div>
  <div class="sl">${gdRows(r)}<div class="tr"><span>الإجمالي غير شامل الضريبة</span><span>${money(r.sub)}</span></div><div class="tr"><span>ضريبة القيمة المضافة (15%)</span><span>${money(r.tax)}</span></div><div class="tr b"><span>إجمالي المرتجع</span><span>${money(r.total)}</span></div></div></div>
