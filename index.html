@@ -27,7 +27,7 @@ main{max-width:720px;margin:auto;padding:12px 12px 90px}
 .card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:12px}
 h2{margin:0 0 10px;font-size:16px;font-weight:600}
 input,select,textarea{width:100%;padding:10px;border:1px solid var(--b);border-radius:9px;background:var(--bg);color:var(--t);font:inherit}
-textarea{resize:vertical;min-height:70px}input[type=checkbox]{width:auto;margin-left:8px}
+.fg input,.fg select,.nsg input,textarea{font-size:16px}textarea{resize:vertical;min-height:70px}input[type=checkbox]{width:auto;margin-left:8px}
 label{display:block;font-size:12px;color:var(--m);margin:9px 0 3px}label.ck{font-size:14px;color:var(--t)}
 button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--a);color:#fff;cursor:pointer}
 button.g{background:transparent;color:var(--a);border:1px solid var(--a)}button.r{background:#dc2626}button.w{width:100%}button.s{padding:6px 10px;font-size:13px}
@@ -821,7 +821,7 @@ function pProdF(v){const p=arg?st.prods.find(x=>x.id===arg):null;if(!pf)pf=p?{..
  const inp=(l,k,x='')=>`<div><label>${l}</label><input value="${esc(pf[k]==null?'':pf[k])}" ${x} oninput="pf.${k}=this.value"></div>`;
  v.innerHTML=`<div class="wide"><div class="card"><h2>${p?'تعديل صنف':'صنف جديد'}</h2>
  <div class="fg">${inp('اسم الصنف','n')}${inp('رقم الموديل (يظهر للعميل عند تفعيله)','mdl','dir="ltr"')}${price('سعر البيع','p')}</div>
- <div class="card" style="background:var(--b2,#f6f7f9);margin-top:12px"><h2 style="font-size:15px">🔒 معلومات داخلية — لا تظهر للعميل أبداً</h2>
+ <div class="card" style="background:var(--c);margin-top:12px"><h2 style="font-size:15px">🔒 معلومات داخلية — لا تظهر للعميل أبداً</h2>
  <div class="fg">${inp('من وين شاريه (المورد)','sup','placeholder="مثال: مكتب لوسو"')}${pf.costNoVat?`<div><label>سعر الشراء (المبلغ المدفوع كامل)</label><input type="number" step="any" inputmode="decimal" value="${pv('cost',1)}" oninput="pf.cost=this.value;pfCalc()"></div>`:price('سعر الشراء','cost')}${inp('الكمية في المخزون','s','type="number" inputmode="decimal" placeholder="اتركه فارغاً للخدمات"')}</div>
  <label class="ck" style="margin-top:10px"><input type="checkbox" ${pf.costNoVat?'':'checked'} onchange="pfNoVat(!this.checked)">عندي فاتورة ضريبية من المورد</label>
  <div id="pcalc" style="margin-top:8px">${prodTable(pf)}</div>
