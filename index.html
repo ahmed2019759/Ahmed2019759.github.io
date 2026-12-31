@@ -458,7 +458,7 @@ function setShowM(o,v){o.showM=!!v;try{localStorage.setItem('showM_last',v?'1':'
 /* sale units: f = pieces in one unit (stock is always counted in pieces) */
 const UNITS={pc:['حبة',1],dz:['درزن',12],p4:['شدة 4 حبات',4],p5:['شدة 5 حبات',5]};
 const uN=l=>(UNITS[l.u]||UNITS.pc)[0],uF=l=>(UNITS[l.u]||UNITS.pc)[1];
-const uCell=l=>`<td class="c"><div class="custdetail" style="font-size:13px;color:inherit;margin:0;line-height:inherit;white-space:nowrap">${uN(l)}</div></td>`;
+const uCell=l=>`<td class="c"><div class="custdetail" style="font-size:13px;color:inherit;margin:0 auto;width:78px;line-height:inherit;white-space:nowrap">${uN(l)}</div></td>`;
 const lastShowU=()=>{try{return localStorage.getItem('showU_last')==='1'}catch(e){return false}};
 function saveShowU(v){try{localStorage.setItem('showU_last',v?'1':'0')}catch(e){}}
 function setShowU(v){ed.showU=!!v;saveShowU(v);if(!v)ed.l.forEach((l,i)=>{if(l.u&&l.u!=='pc')setUnit(i,'pc',1)});rl()}
