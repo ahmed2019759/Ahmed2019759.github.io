@@ -795,33 +795,53 @@ function stockMove(lines,dir){const ch=new Set();(lines||[]).forEach(l=>{const p
 function prodUses(p){const hit=l=>l.pid===p.id||(p.mdl&&l.m&&String(l.m).toLowerCase()===String(p.mdl).toLowerCase())||(!l.pid&&!l.m&&l.n===p.n);const out=[];
  iss('inv').forEach(x=>(x.l||[]).forEach(l=>{if(hit(l))out.push({k:'inv',x,l})}));iss('quo').forEach(x=>(x.l||[]).forEach(l=>{if(hit(l))out.push({k:'quo',x,l})}));
  return out.sort((a,b)=>a.x.date<b.x.date?1:-1)}
+/* cost & price are stored before VAT. costNoVat = bought without a tax invoice, so the whole amount paid is cost */
+const r8=x=>Math.round((+x||0)*1e8)/1e8;
+function prodCalc(p){const has=!(p.cost===''||p.cost==null),nv=!!p.costNoVat,c=has?+p.cost||0:null,s=+p.p||0;
+ return{has,nv,c,cv:has?(nv?0:c*.15):null,ci:has?(nv?c:c*1.15):null,s,sv:s*.15,si:s*1.15,pr:has&&s?s-c:null}}
+function profTxt(x){return x.pr==null?'—':`<span style="white-space:nowrap;color:${x.pr<0?'#dc2626':'#16a34a'}"><b dir="ltr">${fU(x.pr)}</b>${x.c>0?` <span dir="ltr">(${f(x.pr/x.c*100)}%)</span>`:''}</span>`}
+function prodTable(p){const x=prodCalc(p),n=y=>y==null?'—':fU(y),td='padding:7px 4px;border-bottom:1px solid var(--b);text-align:center',
+ row=(l,a,b,c)=>`<tr><td style="${td};text-align:right">${l}</td><td style="${td};font-weight:700">${n(a)}</td><td style="${td}">${n(b)}</td><td style="${td}">${n(c)}</td></tr>`;
+ return `<table class="ptab" style="width:100%;border-collapse:collapse;font-size:14px"><tr class="m">${['للحبة','بدون ضريبة','الضريبة','شامل'].map((h,i)=>`<td style="${td}${i?'':';text-align:right'}">${h}</td>`).join('')}</tr>${row('الشراء',x.c,x.cv,x.ci)}${row('البيع',x.s,x.sv,x.si)}</table>
+ <div class="tot" style="margin-top:6px"><b>صافي الربح للحبة</b><span>${profTxt(x)}</span></div>
+ ${x.pr!=null&&+p.s>0?`<div class="tot"><span>صافي ربح الكمية الموجودة (${esc(p.s)})</span><b dir="ltr">${f(x.pr*p.s)}</b></div>`:''}
+ ${x.has&&x.nv?'<div class="m">الشراء بدون فاتورة ضريبية: المبلغ كامل محسوب تكلفة.</div>':''}`}
+function pfPrice(k,incl,val){pf[k]=val===''?'':(incl?r8(+val/1.15):+val);const o=document.getElementById(k+(incl?'Ex':'In'));if(o)o.value=val===''?'':fU(incl?pf[k]:pf[k]*1.15);pfCalc()}
+function pfCalc(){const e=document.getElementById('pcalc');if(e)e.innerHTML=prodTable(pf)}
+function pfNoVat(on){if(pf.cost!==''&&pf.cost!=null)pf.cost=on?r8(pf.cost*1.15):r8(pf.cost/1.15);pf.costNoVat=on;draw()}
 function pProd(v){const q=prodQ.trim().toLowerCase(),list=st.prods.filter(p=>!q||[p.mdl,p.n,p.sup,p.note].join(' ').toLowerCase().includes(q));
  v.innerHTML=`<div class="wide"><div class="acts"><button onclick="pf=null;go('prodf')">+ صنف جديد</button></div>
  <div class="card"><input placeholder="🔍 بحث برقم الموديل أو الاسم أو المورد" value="${esc(prodQ)}" oninput="prodQ=this.value;filtProd()" style="margin-bottom:8px"><div id="lst">${prodRows(list)}</div></div></div>`}
-function prodRows(list){return list.map(p=>`<div class="li" onclick="go('prodv','${p.id}')"><span>${p.mdl?`<b dir="ltr">${esc(p.mdl)}</b> — `:''}${esc(p.n)}<br><span class="m">${p.s==null?'خدمة':'المخزون: '+p.s}${p.sup?' · من: '+esc(p.sup):''}</span></span><b>${f(p.p)}</b></div>`).join('')||'<div class="m">لا توجد أصناف</div>'}
+function prodRows(list){return list.map(p=>`<div class="li" onclick="go('prodv','${p.id}')"><span>${p.mdl?`<b dir="ltr">${esc(p.mdl)}</b> — `:''}${esc(p.n)}<br><span class="m">${p.s==null?'خدمة':'المخزون: '+p.s}${p.sup?' · من: '+esc(p.sup):''}</span>${prodLines(p)}</span></div>`).join('')||'<div class="m">لا توجد أصناف</div>'}
+function prodLines(p){const x=prodCalc(p),l=(t,a,b)=>`<br><span style="font-size:13px">${t}: <b>${fU(a)}</b> + ضريبة ${fU(b)}</span>`;
+ return (x.has?l('الشراء',x.c,x.cv):'<br><span class="m">سعر الشراء غير مسجل</span>')+l('البيع',x.s,x.sv)+(x.pr==null?'':`<br><span style="font-size:13px">صافي الربح: ${profTxt(x)}</span>`)}
 function filtProd(){const q=prodQ.trim().toLowerCase();const e=document.getElementById('lst');if(e)e.innerHTML=prodRows(st.prods.filter(p=>!q||[p.mdl,p.n,p.sup,p.note].join(' ').toLowerCase().includes(q)))}
 function pProdF(v){const p=arg?st.prods.find(x=>x.id===arg):null;if(!pf)pf=p?{...p,s:p.s==null?'':p.s}:{n:'',mdl:nextModel(),p:'',cost:'',s:'',sup:'',note:''};
+ const pv=(k,m)=>pf[k]===''||pf[k]==null?'':fU(pf[k]*m),price=(t,k)=>`<div style="grid-column:1/-1"><div class="nsg">${[['Ex',0,1,'بدون ضريبة'],['In',1,1.15,'شامل الضريبة']].map(([i,c,m,h])=>`<div><label>${t} ${h}</label><input id="${k+i}" type="number" step="any" inputmode="decimal" value="${pv(k,m)}" oninput="pfPrice('${k}',${c},this.value)"></div>`).join('')}</div></div>`;
  const inp=(l,k,x='')=>`<div><label>${l}</label><input value="${esc(pf[k]==null?'':pf[k])}" ${x} oninput="pf.${k}=this.value"></div>`;
  v.innerHTML=`<div class="wide"><div class="card"><h2>${p?'تعديل صنف':'صنف جديد'}</h2>
- <div class="fg">${inp('اسم الصنف','n')}${inp('رقم الموديل (يظهر للعميل عند تفعيله)','mdl','dir="ltr"')}${inp('سعر البيع (غير شامل الضريبة)','p','type="number" inputmode="decimal"')}</div>
+ <div class="fg">${inp('اسم الصنف','n')}${inp('رقم الموديل (يظهر للعميل عند تفعيله)','mdl','dir="ltr"')}${price('سعر البيع','p')}</div>
  <div class="card" style="background:var(--b2,#f6f7f9);margin-top:12px"><h2 style="font-size:15px">🔒 معلومات داخلية — لا تظهر للعميل أبداً</h2>
- <div class="fg">${inp('من وين شاريه (المورد)','sup','placeholder="مثال: مكتب لوسو"')}${inp('سعر الشراء','cost','type="number" inputmode="decimal"')}${inp('الكمية في المخزون','s','type="number" inputmode="decimal" placeholder="اتركه فارغاً للخدمات"')}</div>
+ <div class="fg">${inp('من وين شاريه (المورد)','sup','placeholder="مثال: مكتب لوسو"')}${pf.costNoVat?`<div><label>سعر الشراء (المبلغ المدفوع كامل)</label><input type="number" step="any" inputmode="decimal" value="${pv('cost',1)}" oninput="pf.cost=this.value;pfCalc()"></div>`:price('سعر الشراء','cost')}${inp('الكمية في المخزون','s','type="number" inputmode="decimal" placeholder="اتركه فارغاً للخدمات"')}</div>
+ <label class="ck" style="margin-top:10px"><input type="checkbox" ${pf.costNoVat?'':'checked'} onchange="pfNoVat(!this.checked)">عندي فاتورة ضريبية من المورد</label>
+ <div id="pcalc" style="margin-top:8px">${prodTable(pf)}</div>
  <label style="margin-top:8px">ملاحظات</label><textarea oninput="pf.note=this.value" placeholder="أي تفاصيل تساعدك لما العميل يكرر الطلب">${esc(pf.note||'')}</textarea></div>
  <div id="errmsg" class="err"></div>
  <div class="acts"><button onclick="saveProd()">💾 حفظ</button><button class="g" onclick="pf=null;${p?`go('prodv','${p.id}')`:"go('prod')"}">إلغاء</button></div></div></div>`}
 function saveProd(){const id=arg||uid(),n=String(pf.n||'').trim(),mdl=String(pf.mdl||'').trim();if(!n)return showErr('اكتب اسم الصنف');
  if(mdl&&st.prods.some(x=>x.id!==id&&String(x.mdl||'').toLowerCase()===mdl.toLowerCase()))return showErr('رقم الموديل '+mdl+' مستخدم لصنف آخر');
  const s=String(pf.s==null?'':pf.s).trim(),old=st.prods.find(x=>x.id===id)||{};
- const p={...old,id,n,mdl,p:+pf.p||0,cost:pf.cost===''||pf.cost==null?null:+pf.cost,s:s===''?null:+s,sup:String(pf.sup||'').trim(),note:pf.note||''};
+ const p={...old,id,n,mdl,p:+pf.p||0,cost:pf.cost===''||pf.cost==null?null:+pf.cost,costNoVat:!!pf.costNoVat,s:s===''?null:+s,sup:String(pf.sup||'').trim(),note:pf.note||''};
  const i=st.prods.findIndex(x=>x.id===id);if(i>=0)st.prods[i]=p;else st.prods.push(p);if(!S('prods'))return;cloudSet('products',id,p);pf=null;toast('تم الحفظ');go('prodv',id)}
 function pProdV(v){const p=st.prods.find(x=>x.id===arg);if(!p)return go('prod');const u=prodUses(p);
  v.innerHTML=`<div class="wide"><div class="card"><h2>${p.mdl?`<span dir="ltr">${esc(p.mdl)}</span> — `:''}${esc(p.n)}</h2>
- <div class="tot"><span>سعر البيع (غير شامل)</span><span>${f(p.p)}</span></div>
+ <div class="tot"><span>سعر البيع بدون ضريبة</span><span>${fU(p.p)}</span></div>
+ <div class="tot"><span>ضريبته 15%</span><span>${fU(p.p*.15)}</span></div>
+ <div class="tot"><span>سعر البيع شامل</span><b>${fU(p.p*1.15)}</b></div>
  <div class="tot"><span>المخزون</span><span>${p.s==null?'خدمة':p.s}</span></div></div>
  <div class="card"><h2 style="font-size:15px">🔒 معلومات داخلية</h2>
  <div class="tot"><span>من وين شاريه</span><span>${esc(p.sup||'—')}</span></div>
- <div class="tot"><span>سعر الشراء</span><span>${p.cost==null?'—':f(p.cost)}</span></div>
- ${p.cost!=null&&p.p?`<div class="tot"><span>الربح للقطعة</span><span>${f(p.p-p.cost)}</span></div>`:''}
+ ${prodTable(p)}
  ${p.note?`<div class="m" style="margin-top:8px;white-space:pre-wrap">${esc(p.note)}</div>`:''}</div>
  <div class="card"><h2 style="font-size:15px">الفواتير وعروض الأسعار اللي فيها هذا الصنف</h2>${u.map(o=>`<div class="li" onclick="go('view',{k:'${o.k}',id:'${o.x.id}'})"><span>${o.k==='inv'?'فاتورة':'عرض سعر'} ${esc(fmtNo(o.k,o.x))}<br><span class="m">${esc(cn(o.x))} · ${o.x.date} · الكمية ${o.l.q}</span></span><b>${fU(o.x.incl?o.l.p/1.15:o.l.p)}</b></div>`).join('')||'<div class="m">لم يُستخدم بعد</div>'}</div>
  <div class="acts"><button class="g" onclick="pf=null;go('prodf','${p.id}')">✏️ تعديل</button><button class="g" style="background:#dc2626;color:#fff;border-color:#dc2626" onclick="delProd('${p.id}')">🗑 حذف</button><button class="g" onclick="go('prod')">رجوع</button></div></div>`}
